@@ -15,3 +15,7 @@ server/pocketbase
 .DS_Store
 .vscode/
 .idea/
+
+# PocketBase release artifacts
+server/CHANGELOG.md
+server/LICENSE.md
