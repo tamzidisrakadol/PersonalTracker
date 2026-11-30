@@ -40,6 +40,13 @@ export interface TicketRec {
   notes: string
   done_at: string
 }
+export interface TimeLogRec {
+  id: string
+  ticket_id: string
+  date: string
+  hours: number
+  note: string
+}
 interface SettingsRec {
   id: string
   focus_hours_per_day: number
@@ -68,6 +75,7 @@ export const useData = defineStore('data', () => {
   const teams = ref<TeamRec[]>([])
   const projects = ref<ProjectRec[]>([])
   const tickets = ref<TicketRec[]>([])
+  const timeLogs = ref<TimeLogRec[]>([])
   const settings = ref<Settings>({ hpd: 7, workdays: [0, 1, 2, 3, 4] })
   const settingsId = ref('')
   const loaded = ref(false)
@@ -79,15 +87,17 @@ export const useData = defineStore('data', () => {
   const load10 = computed(() => forecast(plannerTickets.value, settings.value, today.value))
 
   async function load() {
-    const [tm, pr, tk, st] = await Promise.all([
+    const [tm, pr, tk, tl, st] = await Promise.all([
       pb.collection('teams').getFullList<TeamRec>({ sort: 'sort_order' }),
       pb.collection('projects').getFullList<ProjectRec>({ sort: 'sort_order' }),
       pb.collection('tickets').getFullList<TicketRec>(),
+      pb.collection('time_logs').getFullList<TimeLogRec>({ sort: '-date' }),
       pb.collection('settings').getFullList<SettingsRec>(),
     ])
     teams.value = tm
     projects.value = pr
     tickets.value = tk
+    timeLogs.value = tl
     if (st[0]) {
       settingsId.value = st[0].id
       settings.value = { hpd: Number(st[0].focus_hours_per_day) || 7, workdays: st[0].workdays || [0, 1, 2, 3, 4] }
@@ -115,6 +125,7 @@ export const useData = defineStore('data', () => {
     teams.value = []
     projects.value = []
     tickets.value = []
+    timeLogs.value = []
     loaded.value = false
     subscribed = false
     pb.realtime.unsubscribe()
@@ -248,6 +259,7 @@ export const useData = defineStore('data', () => {
     teams,
     projects,
     tickets,
+    timeLogs,
     settings,
     settingsId,
     loaded,

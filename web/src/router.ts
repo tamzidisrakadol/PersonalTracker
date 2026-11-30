@@ -11,6 +11,7 @@ const router = createRouter({
     { path: '/today', name: 'today', component: () => import('./views/TodayView.vue') },
     { path: '/tickets', name: 'tickets', component: () => import('./views/TicketsView.vue') },
     { path: '/overview', name: 'overview', component: () => import('./views/OverviewView.vue') },
+    { path: '/history', name: 'history', component: () => import('./views/HistoryView.vue') },
     { path: '/setup', name: 'setup', component: () => import('./views/SetupView.vue') },
   ],
 })
