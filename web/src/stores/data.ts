@@ -100,10 +100,15 @@ export const useData = defineStore('data', () => {
   async function subscribe() {
     if (subscribed) return
     subscribed = true
-    for (const c of ['teams', 'projects', 'tickets', 'time_logs', 'settings']) {
-      await pb.collection(c).subscribe('*', () => {
-        load()
-      })
+    try {
+      for (const c of ['teams', 'projects', 'tickets', 'time_logs', 'settings']) {
+        await pb.collection(c).subscribe('*', () => {
+          load()
+        })
+      }
+    } catch {
+      // Offline (PWA read-only): realtime unavailable. Loaded data still renders.
+      subscribed = false
     }
   }
   function reset() {
