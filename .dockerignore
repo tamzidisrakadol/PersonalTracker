@@ -1,0 +1,10 @@
+**/node_modules
+web/dist
+server/pb_data
+server/pocketbase
+server/CHANGELOG.md
+server/LICENSE.md
+**/.DS_Store
+.git
+prototype
+docs

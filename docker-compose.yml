@@ -1,0 +1,17 @@
+services:
+  tracker:
+    build:
+      context: .
+      # On an arm64 home machine, build with: TARGETARCH set by buildx, or
+      # `docker compose build --build-arg TARGETARCH=arm64`.
+      args:
+        TARGETARCH: amd64
+    container_name: work-tracker
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+    volumes:
+      # DB + nightly backups (pb_data/backups) live here; back this folder up off-box.
+      - ./server/pb_data:/pb/pb_data
+    environment:
+      - TZ=Asia/Dhaka

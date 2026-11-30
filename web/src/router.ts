@@ -1,8 +1,10 @@
-import { createRouter, createWebHistory } from 'vue-router'
+import { createRouter, createWebHashHistory } from 'vue-router'
 import { pb } from './lib/pb'
 
+// Hash history: PocketBase serves the built SPA from pb_public with no server-side
+// route fallback needed. (Also matches the prototype, which routed on location.hash.)
 const router = createRouter({
-  history: createWebHistory(),
+  history: createWebHashHistory(),
   routes: [
     { path: '/', redirect: '/today' },
     { path: '/login', name: 'login', component: () => import('./views/LoginView.vue') },
