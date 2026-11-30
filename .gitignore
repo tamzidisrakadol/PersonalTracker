@@ -1,0 +1,17 @@
+# deps / build
+node_modules/
+web/dist/
+web/pb_public/
+
+# PocketBase runtime data (backups live elsewhere)
+server/pb_data/
+server/pocketbase
+
+# secrets
+.env
+*.local
+
+# os / editor
+.DS_Store
+.vscode/
+.idea/
