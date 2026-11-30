@@ -7,7 +7,9 @@ const router = createRouter({
     { path: '/', redirect: '/today' },
     { path: '/login', name: 'login', component: () => import('./views/LoginView.vue') },
     { path: '/today', name: 'today', component: () => import('./views/TodayView.vue') },
-    // Tickets / Overview / Setup land here next.
+    { path: '/tickets', name: 'tickets', component: () => import('./views/TicketsView.vue') },
+    { path: '/overview', name: 'overview', component: () => import('./views/OverviewView.vue') },
+    { path: '/setup', name: 'setup', component: () => import('./views/SetupView.vue') },
   ],
 })
 

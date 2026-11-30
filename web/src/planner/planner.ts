@@ -72,7 +72,7 @@ const isWork = (d: Date, settings: Settings): boolean => settings.workdays.inclu
 const rem = (t: Ticket): number => Math.max((Number(t.est) || 0) - (Number(t.spent) || 0), 0)
 const isOpen = (t: Ticket): boolean => t.status !== 'Done'
 
-function wdLeft(dl: string, settings: Settings, today: string): number {
+export function wdLeft(dl: string, settings: Settings, today: string): number {
   const t = parse(today),
     e = parse(dl)
   if (e < t) return -1

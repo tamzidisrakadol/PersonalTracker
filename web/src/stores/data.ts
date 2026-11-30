@@ -132,6 +132,113 @@ export const useData = defineStore('data', () => {
     })
   }
 
+  // Create (no id) or update (id) a ticket. done_at kept in step with status.
+  async function saveTicket(rec: Partial<TicketRec>) {
+    const data = { ...rec, done_at: rec.status === 'Done' ? rec.done_at || today.value : '' }
+    if (rec.id) await pb.collection('tickets').update(rec.id, data)
+    else await pb.collection('tickets').create(data)
+  }
+  async function deleteTicket(id: string) {
+    await pb.collection('tickets').delete(id) // time_logs cascade-delete server-side
+  }
+
+  async function addTeam(name = 'New team') {
+    await pb.collection('teams').create({ name, pm_name: '', sort_order: teams.value.length })
+  }
+  async function updateTeam(id: string, patch: Partial<TeamRec>) {
+    await pb.collection('teams').update(id, patch)
+  }
+  async function removeTeam(id: string) {
+    if (tickets.value.some((t) => t.team_id === id)) throw new Error("Move or delete this team's tickets first")
+    for (const p of projects.value.filter((p) => p.team_id === id)) await pb.collection('projects').delete(p.id)
+    await pb.collection('teams').delete(id)
+  }
+  async function addProject(teamId: string, name = 'New project') {
+    await pb.collection('projects').create({
+      team_id: teamId,
+      name,
+      sort_order: projects.value.filter((p) => p.team_id === teamId).length,
+    })
+  }
+  async function updateProject(id: string, patch: Partial<ProjectRec>) {
+    await pb.collection('projects').update(id, patch)
+  }
+  async function removeProject(id: string) {
+    if (tickets.value.some((t) => t.project_id === id)) throw new Error("Move or delete this project's tickets first")
+    await pb.collection('projects').delete(id)
+  }
+
+  async function updateSettings(patch: Partial<Settings>) {
+    const next = { ...settings.value }
+    const body: Record<string, unknown> = {}
+    if (patch.hpd !== undefined) {
+      next.hpd = patch.hpd
+      body.focus_hours_per_day = patch.hpd
+    }
+    if (patch.workdays !== undefined) {
+      next.workdays = patch.workdays
+      body.workdays = patch.workdays
+    }
+    settings.value = next
+    if (settingsId.value && Object.keys(body).length) await pb.collection('settings').update(settingsId.value, body)
+  }
+
+  // One-time import of the prototype's Setup → Copy backup JSON. Skips sample tickets.
+  type ImportJson = {
+    settings?: { hpd?: number; workdays?: number[] }
+    teams?: { id: string; name: string; pm?: string; projects?: { id: string; name: string }[] }[]
+    tickets?: {
+      sample?: boolean
+      key?: string
+      title?: string
+      team: string
+      project: string
+      pri: Priority
+      status: Status
+      est?: number
+      spent?: number
+      due?: string
+      doneAt?: string
+      link?: string
+      notes?: string
+      log?: { d: string; h: number }[]
+    }[]
+  }
+  async function importBackup(json: ImportJson) {
+    if (!json.teams || !json.tickets) throw new Error('That does not look like a backup.')
+    const teamMap: Record<string, string> = {}
+    const projMap: Record<string, string> = {}
+    for (const t of json.teams) {
+      const rec = await pb.collection('teams').create({ name: t.name, pm_name: t.pm || '', sort_order: 0 })
+      teamMap[t.id] = rec.id
+      for (const p of t.projects || []) {
+        const pr = await pb.collection('projects').create({ team_id: rec.id, name: p.name, sort_order: 0 })
+        projMap[p.id] = pr.id
+      }
+    }
+    for (const t of json.tickets) {
+      if (t.sample) continue
+      const ticket = await pb.collection('tickets').create({
+        team_id: teamMap[t.team] || '',
+        project_id: projMap[t.project] || '',
+        key: t.key || '',
+        title: t.title || '',
+        priority: t.pri,
+        status: t.status,
+        deadline: t.due || '',
+        estimate_h: Number(t.est) || 0,
+        spent_h: Number(t.spent) || 0,
+        link: t.link || '',
+        notes: t.notes || '',
+        done_at: t.doneAt || '',
+      })
+      for (const l of t.log || []) {
+        await pb.collection('time_logs').create({ ticket_id: ticket.id, date: l.d, hours: l.h })
+      }
+    }
+    if (json.settings) await updateSettings({ hpd: json.settings.hpd, workdays: json.settings.workdays })
+  }
+
   return {
     teams,
     projects,
@@ -148,5 +255,15 @@ export const useData = defineStore('data', () => {
     reset,
     logTime,
     setStatus,
+    saveTicket,
+    deleteTicket,
+    addTeam,
+    updateTeam,
+    removeTeam,
+    addProject,
+    updateProject,
+    removeProject,
+    updateSettings,
+    importBackup,
   }
 })

@@ -35,7 +35,9 @@ function logout() {
       <div class="brand">Work tracker</div>
       <nav>
         <RouterLink to="/today">Today</RouterLink>
-        <span class="soon">Tickets · Overview · Setup (soon)</span>
+        <RouterLink to="/tickets">Tickets</RouterLink>
+        <RouterLink to="/overview">Overview</RouterLink>
+        <RouterLink to="/setup">Setup</RouterLink>
       </nav>
       <button class="out" @click="logout">Sign out</button>
     </aside>
@@ -54,7 +56,6 @@ nav { display: flex; flex-direction: column; gap: 4px; }
 nav a { padding: 10px 12px; border-radius: 10px; color: var(--mu); text-decoration: none; font-weight: 500; }
 nav a:hover { background: var(--sf2); color: var(--ink); }
 nav a.router-link-active { background: var(--pr-s); color: var(--pr-ink); font-weight: 600; }
-.soon { padding: 10px 12px; color: var(--mu); font-size: 13px; }
 .out { margin-top: auto; min-height: 40px; border: 1px solid var(--ln); border-radius: 10px; background: var(--sf); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
 .main { padding: 28px clamp(16px, 3.5vw, 44px) 60px; }
 .mu { color: var(--mu); }
@@ -62,6 +63,5 @@ nav a.router-link-active { background: var(--pr-s); color: var(--pr-ink); font-w
   .app { display: block; }
   .side { flex-direction: row; align-items: center; height: auto; border-right: 0; border-bottom: 1px solid var(--ln); }
   .out { margin-top: 0; margin-left: auto; }
-  .soon { display: none; }
-}
+  }
 </style>
