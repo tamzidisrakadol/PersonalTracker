@@ -13,5 +13,10 @@ services:
     volumes:
       # DB + nightly backups (pb_data/backups) live here; back this folder up off-box.
       - ./server/pb_data:/pb/pb_data
+    # ntfy push config (NTFY_TOPIC, optional NTFY_URL) lives in .env — keep it out of git.
+    # Optional: without it, the app runs fine and simply skips push.
+    env_file:
+      - path: .env
+        required: false
     environment:
       - TZ=Asia/Dhaka

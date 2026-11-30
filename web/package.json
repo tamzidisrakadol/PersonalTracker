@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview",
-    "test": "vitest"
+    "test": "vitest",
+    "build:hooks": "esbuild src/planner/planner.ts --bundle --format=cjs --platform=neutral --target=es2017 --outfile=../server/pb_hooks/planner.lib.js"
   },
   "dependencies": {
     "pinia": "^4.1.0",
@@ -20,6 +21,7 @@
     "@types/node": "^26.6.6",
     "@vitejs/plugin-vue": "^6.0.11",
     "@vue/tsconfig": "^0.9.1",
+    "esbuild": "^0.28.2",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
     "vite": "^8.4.0",
