@@ -8,7 +8,8 @@ export const useAuth = defineStore('auth', () => {
     user.value = pb.authStore.record
   })
 
-  const isLoggedIn = computed(() => pb.authStore.isValid)
+  // Tie to the reactive `user` ref (updated by onChange) so it reacts to login/logout.
+  const isLoggedIn = computed(() => !!user.value && pb.authStore.isValid)
 
   async function login(email: string, password: string) {
     await pb.collection('users').authWithPassword(email, password)
