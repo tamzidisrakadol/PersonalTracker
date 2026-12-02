@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useData } from '../stores/data'
+import { useTimer } from '../stores/timer'
 
 const d = useData()
+const timer = useTimer()
 
 const hrs = (h: number): string => (Math.round(h * 4) / 4).toString().replace(/\.0+$/, '') + 'h'
 const teamName = (id: string) => d.teams.find((t) => t.id === id)?.name ?? '?'
@@ -10,6 +12,15 @@ const projName = (id: string) => d.projects.find((p) => p.id === id)?.name ?? '?
 
 const total = computed(() => d.planToday.rows.reduce((s, x) => s + x.alloc, 0))
 const openCount = computed(() => d.tickets.filter((t) => t.status !== 'Done').length)
+
+const clock = (ms: number): string => {
+  const s = Math.floor(ms / 1000)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+const runningTitle = computed(() => {
+  const t = d.tickets.find((x) => x.id === timer.runningFor)
+  return t ? `${t.key ? t.key + ' ' : ''}${t.title}` : ''
+})
 </script>
 
 <template>
@@ -23,6 +34,11 @@ const openCount = computed(() => d.tickets.filter((t) => t.status !== 'Done').le
         <b>{{ hrs(total) }}</b><span>of {{ hrs(d.planToday.cap) }} planned</span>
       </div>
     </header>
+
+    <div v-if="timer.runningFor" class="timerbar">
+      <span>⏱ {{ clock(timer.elapsedMs) }} — {{ runningTitle }}</span>
+      <button @click="timer.stop()">Stop &amp; log</button>
+    </div>
 
     <div class="stats">
       <div class="stat"><b>{{ openCount }}</b><span>Open tickets</span></div>
@@ -48,6 +64,8 @@ const openCount = computed(() => d.tickets.filter((t) => t.status !== 'Done').le
         </div>
       </div>
       <div class="acts">
+        <button v-if="timer.runningFor === x.t.id" class="run" @click="timer.stop()">⏱ {{ clock(timer.elapsedMs) }} · Stop</button>
+        <button v-else @click="timer.start(x.t.id)">Start</button>
         <button @click="d.logTime(x.t.id, 0.5)">+30m</button>
         <button @click="d.logTime(x.t.id, 1)">+1h</button>
         <button class="ok" @click="d.setStatus(x.t.id, 'Done')">Done</button>
@@ -92,6 +110,9 @@ h2 { margin: 0; font-size: 20px; }
 .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .acts button { min-height: 38px; padding: 0 12px; border: 1px solid var(--ln); border-radius: 10px; background: var(--sf); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
 .acts button.ok { background: var(--ok-s); color: var(--ok); border-color: transparent; }
+.acts button.run { background: var(--pr-s); color: var(--pr-ink); border-color: transparent; font-variant-numeric: tabular-nums; }
+.timerbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--pr-s); color: var(--pr-ink); padding: 10px 14px; border-radius: 12px; margin-bottom: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.timerbar button { min-height: 36px; padding: 0 14px; border: 0; border-radius: 10px; background: var(--pr); color: var(--on-pr); font: inherit; font-weight: 600; cursor: pointer; }
 h3 { margin: 22px 0 8px; font-size: 16px; }
 .later { margin: 0; padding: 0; list-style: none; }
 .later li { padding: 8px 0; border-top: 1px solid var(--ln); font-size: 15px; }

@@ -47,6 +47,13 @@ export interface TimeLogRec {
   hours: number
   note: string
 }
+export interface SubtaskRec {
+  id: string
+  ticket_id: string
+  title: string
+  done: boolean
+  sort_order: number
+}
 interface SettingsRec {
   id: string
   focus_hours_per_day: number
@@ -76,6 +83,7 @@ export const useData = defineStore('data', () => {
   const projects = ref<ProjectRec[]>([])
   const tickets = ref<TicketRec[]>([])
   const timeLogs = ref<TimeLogRec[]>([])
+  const subtasks = ref<SubtaskRec[]>([])
   const settings = ref<Settings>({ hpd: 7, workdays: [0, 1, 2, 3, 4] })
   const settingsId = ref('')
   const loaded = ref(false)
@@ -87,17 +95,19 @@ export const useData = defineStore('data', () => {
   const load10 = computed(() => forecast(plannerTickets.value, settings.value, today.value))
 
   async function load() {
-    const [tm, pr, tk, tl, st] = await Promise.all([
+    const [tm, pr, tk, tl, sub, st] = await Promise.all([
       pb.collection('teams').getFullList<TeamRec>({ sort: 'sort_order' }),
       pb.collection('projects').getFullList<ProjectRec>({ sort: 'sort_order' }),
       pb.collection('tickets').getFullList<TicketRec>(),
       pb.collection('time_logs').getFullList<TimeLogRec>({ sort: '-date' }),
+      pb.collection('subtasks').getFullList<SubtaskRec>({ sort: 'sort_order' }),
       pb.collection('settings').getFullList<SettingsRec>(),
     ])
     teams.value = tm
     projects.value = pr
     tickets.value = tk
     timeLogs.value = tl
+    subtasks.value = sub
     if (st[0]) {
       settingsId.value = st[0].id
       settings.value = { hpd: Number(st[0].focus_hours_per_day) || 7, workdays: st[0].workdays || [0, 1, 2, 3, 4] }
@@ -111,7 +121,7 @@ export const useData = defineStore('data', () => {
     if (subscribed) return
     subscribed = true
     try {
-      for (const c of ['teams', 'projects', 'tickets', 'time_logs', 'settings']) {
+      for (const c of ['teams', 'projects', 'tickets', 'time_logs', 'subtasks', 'settings']) {
         await pb.collection(c).subscribe('*', () => {
           load()
         })
@@ -126,6 +136,7 @@ export const useData = defineStore('data', () => {
     projects.value = []
     tickets.value = []
     timeLogs.value = []
+    subtasks.value = []
     loaded.value = false
     subscribed = false
     pb.realtime.unsubscribe()
@@ -155,7 +166,24 @@ export const useData = defineStore('data', () => {
     else await pb.collection('tickets').create(data)
   }
   async function deleteTicket(id: string) {
-    await pb.collection('tickets').delete(id) // time_logs cascade-delete server-side
+    await pb.collection('tickets').delete(id) // time_logs + subtasks cascade-delete server-side
+  }
+
+  const subtasksFor = (ticketId: string) =>
+    subtasks.value.filter((s) => s.ticket_id === ticketId).sort((a, b) => a.sort_order - b.sort_order)
+  async function addSubtask(ticketId: string, title: string) {
+    await pb.collection('subtasks').create({
+      ticket_id: ticketId,
+      title: title.trim(),
+      done: false,
+      sort_order: subtasksFor(ticketId).length,
+    })
+  }
+  async function toggleSubtask(id: string, done: boolean) {
+    await pb.collection('subtasks').update(id, { done })
+  }
+  async function removeSubtask(id: string) {
+    await pb.collection('subtasks').delete(id)
   }
 
   async function addTeam(name = 'New team') {
@@ -260,6 +288,7 @@ export const useData = defineStore('data', () => {
     projects,
     tickets,
     timeLogs,
+    subtasks,
     settings,
     settingsId,
     loaded,
@@ -274,6 +303,10 @@ export const useData = defineStore('data', () => {
     setStatus,
     saveTicket,
     deleteTicket,
+    subtasksFor,
+    addSubtask,
+    toggleSubtask,
+    removeSubtask,
     addTeam,
     updateTeam,
     removeTeam,

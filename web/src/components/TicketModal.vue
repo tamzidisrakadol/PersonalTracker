@@ -29,6 +29,14 @@ const f = reactive({
 })
 const error = ref('')
 const busy = ref(false)
+const newSub = ref('')
+
+async function addSub() {
+  const t = newSub.value.trim()
+  if (!t) return
+  await d.addSubtask(f.id, t)
+  newSub.value = ''
+}
 
 const teamProjects = computed(() => d.projects.filter((p) => p.team_id === f.team_id))
 
@@ -81,6 +89,22 @@ async function remove() {
       <label>Hours spent<input v-model.number="f.spent_h" type="number" min="0" step="0.25" /></label>
       <label class="full">Link<input v-model="f.link" type="url" placeholder="https://" /></label>
       <label class="full">Notes<textarea v-model="f.notes" /></label>
+
+      <div v-if="!isNew" class="full subs">
+        <label>Subtasks</label>
+        <ul>
+          <li v-for="s in d.subtasksFor(f.id)" :key="s.id">
+            <input type="checkbox" :checked="s.done" @change="d.toggleSubtask(s.id, !s.done)" />
+            <span :class="{ sdone: s.done }">{{ s.title }}</span>
+            <button type="button" class="x2" @click="d.removeSubtask(s.id)" aria-label="Delete subtask">✕</button>
+          </li>
+        </ul>
+        <div class="addsub">
+          <input v-model="newSub" placeholder="Add a subtask" @keydown.enter.prevent="addSub" />
+          <button type="button" @click="addSub">Add</button>
+        </div>
+      </div>
+
       <p v-if="error" class="full err">{{ error }}</p>
       <div class="full foot">
         <button v-if="!isNew" type="button" class="del" @click="remove">Delete</button>
@@ -108,5 +132,14 @@ textarea { min-height: 80px; resize: vertical; }
 .foot button { min-height: 44px; padding: 0 16px; border: 1px solid var(--ln); border-radius: 10px; background: var(--sf); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
 .foot .pri { background: var(--pr); color: var(--on-pr); border-color: var(--pr); }
 .foot .del { color: var(--da); border-color: transparent; }
+.subs ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.subs li { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.subs li input[type=checkbox] { width: 18px; min-height: 18px; margin: 0; flex: none; }
+.subs li span { flex: 1; font-weight: 400; }
+.subs li span.sdone { color: var(--mu); text-decoration: line-through; }
+.subs .x2 { border: 0; background: none; color: var(--mu); cursor: pointer; font-size: 15px; min-height: 28px; padding: 0 4px; }
+.addsub { display: flex; gap: 8px; margin-top: 8px; }
+.addsub input { margin-top: 0; }
+.addsub button { min-height: 44px; padding: 0 16px; border: 1px solid var(--ln); border-radius: 10px; background: var(--sf); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
 @media (max-width: 520px) { .box { grid-template-columns: 1fr; } }
 </style>

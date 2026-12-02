@@ -18,7 +18,9 @@ behavioural source of truth): [`prototype/tracker.html`](prototype/tracker.html)
 ## Features
 
 - **Today's plan** — hours each ticket needs today to hit its deadline; spare time
-  flows to higher priorities. One tap logs +30m / +1h or marks a ticket Done.
+  flows to higher priorities. One tap logs +30m / +1h, or start a **timer** that logs
+  the elapsed time when you stop it (survives reloads).
+- **Subtasks** — a checklist per ticket, edited from the ticket dialog.
 - **Risk warnings** — flags tickets that can't make their deadline in the time left.
 - **10-day forecast** — the load curve on Overview, so you see crunch days coming.
 - **Weekly summary** — copy-ready per-team update (done / in progress / at risk / hours).
@@ -78,5 +80,5 @@ publishes it to GitHub Pages — see [`.github/workflows/deploy-demo.yml`](.gith
 ## Roadmap
 
 Phase 1: login + laptop↔phone sync + nightly backup + passing planner tests.
-Phase 2: PWA (offline) + morning/at-risk push. Phase 3: weekly summary + public demo.
-Next: timer + subtasks. See `docs/requirements.md` for the gated details.
+Phase 2: PWA (offline) + morning/at-risk push. Phase 3: weekly summary + public demo
++ timer + subtasks. See `docs/requirements.md` for the gated details.

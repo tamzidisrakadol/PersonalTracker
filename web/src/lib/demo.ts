@@ -24,6 +24,7 @@ interface DemoDb {
   projects: Row[]
   tickets: Row[]
   time_logs: Row[]
+  subtasks: Row[]
   settings: Row[]
 }
 
@@ -76,16 +77,37 @@ function seed(): DemoDb {
     { id: genId(), ticket_id: tid('DSG-71'), date: rel(-2), hours: 3, note: '' },
     { id: genId(), ticket_id: tid('BRD-405'), date: rel(-4), hours: 1, note: '' },
   ]
+  const sub = (ticketKey: string, title: string, done: boolean, i: number): Row => ({
+    id: genId(),
+    ticket_id: tid(ticketKey),
+    title,
+    done,
+    sort_order: i,
+  })
+  const subtasks: Row[] = [
+    sub('BRD-412', 'Reproduce on a test device', true, 0),
+    sub('BRD-412', 'Add a guard around the channel switch', false, 1),
+    sub('BRD-412', 'Write a regression test', false, 2),
+    sub('DSG-77', 'Pick a cache library', true, 0),
+    sub('DSG-77', 'Wire it into the feed', false, 1),
+  ]
   const settings: Row[] = [
     { id: 'set0', focus_hours_per_day: 7, workdays: [0, 1, 2, 3, 4], reminder_time: '09:00', timezone: 'Asia/Dhaka' },
   ]
-  return { teams, projects, tickets, time_logs, settings }
+  return { teams, projects, tickets, time_logs, subtasks, settings }
 }
 
 function load(): DemoDb {
   try {
     const raw = localStorage.getItem(KEY)
-    if (raw) return JSON.parse(raw)
+    if (raw) {
+      const db = JSON.parse(raw) as DemoDb
+      // Backfill collections added after this session first seeded (e.g. subtasks).
+      for (const k of ['teams', 'projects', 'tickets', 'time_logs', 'subtasks', 'settings'] as (keyof DemoDb)[]) {
+        if (!db[k]) db[k] = []
+      }
+      return db
+    }
   } catch (e) {
     /* ignore */
   }
@@ -139,7 +161,10 @@ export function makeDemoPb() {
     },
     async delete(id: string) {
       db[name] = db[name].filter((r) => r.id !== id)
-      if (name === 'tickets') db.time_logs = db.time_logs.filter((l) => l.ticket_id !== id) // cascade
+      if (name === 'tickets') {
+        db.time_logs = db.time_logs.filter((l) => l.ticket_id !== id) // cascade
+        db.subtasks = db.subtasks.filter((s) => s.ticket_id !== id)
+      }
       persist()
       notify()
       return true
