@@ -3,12 +3,17 @@ import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+const isDemo = process.env.VITE_DEMO === '1'
+
 // https://vite.dev/config/
 export default defineConfig({
+  // GitHub Pages serves the demo under /PersonalTracker/; the real app is same-origin.
+  base: isDemo ? '/PersonalTracker/' : '/',
   plugins: [
     vue(),
     tailwindcss(),
     VitePWA({
+      disable: isDemo, // demo is a throwaway static build; no service worker
       registerType: 'autoUpdate',
       manifest: {
         name: 'Work Tracker',

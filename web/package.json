@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
+    "build:demo": "vue-tsc -b && VITE_DEMO=1 vite build",
     "preview": "vite preview",
     "test": "vitest",
     "build:hooks": "esbuild src/planner/planner.ts --bundle --format=cjs --platform=neutral --target=es2017 --outfile=../server/pb_hooks/planner.lib.js"
