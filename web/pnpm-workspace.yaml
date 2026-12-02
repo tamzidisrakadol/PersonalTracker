@@ -1,0 +1,4 @@
+# esbuild's postinstall fetches its platform binary; pnpm 10+ blocks build
+# scripts unless allowlisted, which fails CI install with ERR_PNPM_IGNORED_BUILDS.
+onlyBuiltDependencies:
+  - esbuild
