@@ -2,12 +2,17 @@
 FROM node:22-alpine AS web
 WORKDIR /web
 RUN npm install -g pnpm
-COPY web/package.json web/pnpm-lock.yaml ./
+# pnpm-workspace.yaml carries the build-script settings pnpm 10+ needs, or install
+# fails with ERR_PNPM_IGNORED_BUILDS (esbuild's skipped postinstall).
+COPY web/package.json web/pnpm-lock.yaml web/pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY web/ ./
 RUN pnpm build
 # Regenerate the hook's planner lib fresh so prod never runs a stale planner.
-RUN npx esbuild src/planner/planner.ts --bundle --format=cjs --platform=neutral --target=es2017 --outfile=/web/planner.lib.js
+# Use a global, npm-installed esbuild (npm runs its postinstall, so the binary
+# works) — pnpm skips esbuild's build, and vite's build doesn't need it.
+RUN npm install -g esbuild@0.28.2 \
+ && esbuild src/planner/planner.ts --bundle --format=cjs --platform=neutral --target=es2017 --outfile=/web/planner.lib.js
 
 # --- runtime: PocketBase serves the API + the built SPA ---
 FROM alpine:3.20 AS run
