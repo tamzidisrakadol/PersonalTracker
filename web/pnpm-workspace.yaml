@@ -1,4 +1,7 @@
-# esbuild's postinstall fetches its platform binary; pnpm 10+ blocks build
-# scripts unless allowlisted, which fails CI install with ERR_PNPM_IGNORED_BUILDS.
-onlyBuiltDependencies:
+# esbuild ships a postinstall that fetches its platform binary. The Pages demo
+# build (vite/rolldown) does not use esbuild — it is only a devDep for
+# build:hooks, which CI never runs — so its build script is safely skipped.
+# pnpm 10+ otherwise fails CI (ERR_PNPM_IGNORED_BUILDS) over that skipped script.
+ignoredBuiltDependencies:
   - esbuild
+strictDepBuilds: false
