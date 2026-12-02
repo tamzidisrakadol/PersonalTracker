@@ -38,6 +38,7 @@ function logout() {
         <RouterLink to="/tickets">Tickets</RouterLink>
         <RouterLink to="/overview">Overview</RouterLink>
         <RouterLink to="/history">History</RouterLink>
+        <RouterLink to="/summary">Summary</RouterLink>
         <RouterLink to="/setup">Setup</RouterLink>
       </nav>
       <button class="out" @click="logout">Sign out</button>
