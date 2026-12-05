@@ -39,6 +39,7 @@ export interface TicketRec {
   link: string
   notes: string
   done_at: string
+  sort_order: number // manual Today-grid order; 0 = follow planner order
 }
 export interface TimeLogRec {
   id: string
@@ -76,6 +77,7 @@ const toPlanner = (t: TicketRec): PlannerTicket => ({
   est: Number(t.estimate_h) || 0,
   spent: Number(t.spent_h) || 0,
   due: day(t.deadline),
+  sort_order: Number(t.sort_order) || 0,
 })
 
 export const useData = defineStore('data', () => {
@@ -143,15 +145,6 @@ export const useData = defineStore('data', () => {
   }
 
   // --- actions (mirror the prototype's write paths) ---
-  async function logTime(ticketId: string, hours: number) {
-    const t = tickets.value.find((x) => x.id === ticketId)
-    if (!t) return
-    await pb.collection('time_logs').create({ ticket_id: ticketId, date: today.value, hours })
-    const patch: Partial<TicketRec> = { spent_h: (Number(t.spent_h) || 0) + hours }
-    if (t.status === 'To do') patch.status = 'In progress'
-    await pb.collection('tickets').update(ticketId, patch)
-  }
-
   async function setStatus(ticketId: string, status: Status) {
     await pb.collection('tickets').update(ticketId, {
       status,
@@ -160,23 +153,37 @@ export const useData = defineStore('data', () => {
   }
 
   // Create (no id) or update (id) a ticket. done_at kept in step with status.
-  async function saveTicket(rec: Partial<TicketRec>) {
+  // Returns the saved record so callers can attach checklist items to a new ticket.
+  async function saveTicket(rec: Partial<TicketRec>): Promise<TicketRec> {
     const data = { ...rec, done_at: rec.status === 'Done' ? rec.done_at || today.value : '' }
-    if (rec.id) await pb.collection('tickets').update(rec.id, data)
-    else await pb.collection('tickets').create(data)
+    return rec.id
+      ? await pb.collection('tickets').update<TicketRec>(rec.id, data)
+      : await pb.collection('tickets').create<TicketRec>(data)
   }
+  // Persist manual Today-grid order. Planner allocation is unchanged; TodayView just
+  // re-sorts the cards by sort_order. Writes sequential 0..n to the dragged subset.
+  async function reorderDay(orderedIds: string[]) {
+    await Promise.all(
+      orderedIds.map((id, i) => {
+        const t = tickets.value.find((x) => x.id === id)
+        if (t) t.sort_order = i // optimistic; realtime reload confirms
+        return pb.collection('tickets').update(id, { sort_order: i })
+      }),
+    )
+  }
+
   async function deleteTicket(id: string) {
     await pb.collection('tickets').delete(id) // time_logs + subtasks cascade-delete server-side
   }
 
   const subtasksFor = (ticketId: string) =>
     subtasks.value.filter((s) => s.ticket_id === ticketId).sort((a, b) => a.sort_order - b.sort_order)
-  async function addSubtask(ticketId: string, title: string) {
+  async function addSubtask(ticketId: string, title: string, done = false, order?: number) {
     await pb.collection('subtasks').create({
       ticket_id: ticketId,
       title: title.trim(),
-      done: false,
-      sort_order: subtasksFor(ticketId).length,
+      done,
+      sort_order: order ?? subtasksFor(ticketId).length,
     })
   }
   async function toggleSubtask(id: string, done: boolean) {
@@ -299,10 +306,10 @@ export const useData = defineStore('data', () => {
     load,
     subscribe,
     reset,
-    logTime,
     setStatus,
     saveTicket,
     deleteTicket,
+    reorderDay,
     subtasksFor,
     addSubtask,
     toggleSubtask,

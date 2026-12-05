@@ -23,18 +23,21 @@ const f = reactive({
   deadline: day(props.ticket?.deadline ?? ''),
   estimate_h: props.ticket?.estimate_h ?? 0,
   spent_h: props.ticket?.spent_h ?? 0,
-  link: props.ticket?.link ?? '',
   notes: props.ticket?.notes ?? '',
   done_at: day(props.ticket?.done_at ?? ''),
 })
 const error = ref('')
 const busy = ref(false)
 const newSub = ref('')
+// For a ticket being created there is no id yet, so checklist items are buffered here
+// and written once the ticket exists (see save()). Editing an existing ticket writes live.
+const draft = ref<{ title: string; done: boolean }[]>([])
 
 async function addSub() {
   const t = newSub.value.trim()
   if (!t) return
-  await d.addSubtask(f.id, t)
+  if (isNew) draft.value.push({ title: t, done: false })
+  else await d.addSubtask(f.id, t)
   newSub.value = ''
 }
 
@@ -47,7 +50,9 @@ async function save() {
   }
   busy.value = true
   try {
-    await d.saveTicket({ ...f, title: f.title.trim(), key: f.key.trim() })
+    const rec = await d.saveTicket({ ...f, title: f.title.trim(), key: f.key.trim() })
+    if (isNew)
+      await Promise.all(draft.value.map((item, i) => d.addSubtask(rec.id, item.title, item.done, i)))
     emit('close')
   } catch {
     error.value = 'Could not save. Try again.'
@@ -87,20 +92,26 @@ async function remove() {
       <label>Deadline<input v-model="f.deadline" type="date" /></label>
       <label>Estimate (h)<input v-model.number="f.estimate_h" type="number" min="0" step="0.25" /></label>
       <label>Hours spent<input v-model.number="f.spent_h" type="number" min="0" step="0.25" /></label>
-      <label class="full">Link<input v-model="f.link" type="url" placeholder="https://" /></label>
       <label class="full">Notes<textarea v-model="f.notes" /></label>
 
-      <div v-if="!isNew" class="full subs">
-        <label>Subtasks</label>
-        <ul>
+      <div class="full subs">
+        <label>Checklist</label>
+        <ul v-if="isNew">
+          <li v-for="(item, i) in draft" :key="i">
+            <input type="checkbox" v-model="item.done" />
+            <span :class="{ sdone: item.done }">{{ item.title }}</span>
+            <button type="button" class="x2" @click="draft.splice(i, 1)" aria-label="Remove item">✕</button>
+          </li>
+        </ul>
+        <ul v-else>
           <li v-for="s in d.subtasksFor(f.id)" :key="s.id">
             <input type="checkbox" :checked="s.done" @change="d.toggleSubtask(s.id, !s.done)" />
             <span :class="{ sdone: s.done }">{{ s.title }}</span>
-            <button type="button" class="x2" @click="d.removeSubtask(s.id)" aria-label="Delete subtask">✕</button>
+            <button type="button" class="x2" @click="d.removeSubtask(s.id)" aria-label="Delete item">✕</button>
           </li>
         </ul>
         <div class="addsub">
-          <input v-model="newSub" placeholder="Add a subtask" @keydown.enter.prevent="addSub" />
+          <input v-model="newSub" placeholder="Add a checklist item" @keydown.enter.prevent="addSub" />
           <button type="button" @click="addSub">Add</button>
         </div>
       </div>
